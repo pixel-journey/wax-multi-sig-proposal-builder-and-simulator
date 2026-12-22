@@ -5,7 +5,9 @@
 
 **One-sentence goal:** Tell a permission weight apart from an `eosio.msig` proposal, and lock the arithmetic: one of three approvals at threshold 2 is 50% and still needs 1 more weight. Majority of three equal weights is 2. Supermajority of those same three is also 2.
 
-**Code under test:** `npm test` (56). Action bodies are shapes. The tests do not broadcast.
+**Code under test:** `npm test`. Action bodies are shapes. The tests do not broadcast.
+
+Inner transaction **expiration** is independent of approval count. After it passes, `exec` is refused — [PROPOSAL-EXPIRY.md](PROPOSAL-EXPIRY.md).
 
 The WAX mainnet chain id in this repo matches `get_info` on `wax.greymass.com` as of 2026-11-20:
 
@@ -23,6 +25,7 @@ Contract reference: [eosio.msig](https://github.com/AntelopeIO/reference-contrac
 - [rotation](https://github.com/pixel-journey/wax-safe-key-rotation-assistant)
 - [hardware](https://github.com/pixel-journey/wax-hardware-wallet-integration-patterns)
 - [session keys](https://github.com/pixel-journey/wax-wharfkit-session-keys-and-linked-permissions)
+- [offline queue / TAPOS](https://github.com/pixel-journey/wax-offline-transaction-queue)
 
 ```bash
 npm test
