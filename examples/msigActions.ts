@@ -1,7 +1,8 @@
 /**
- * eosio.msig action payload sketches for WharfKit session.transact.
+ * eosio.msig action payload builders for WharfKit session.transact.
  * Inner `trx` for propose must be serialized by the host (WharfKit API).
- * These builders cover the outer msig envelope accounts/names/data shapes.
+ * These builders cover the outer msig envelope only.
+ * Does not broadcast. executed is always false on validated helpers.
  */
 
 export type Auth = { actor: string; permission: string };
@@ -14,7 +15,24 @@ export interface ChainAction {
 }
 
 const MSIG = "eosio.msig";
+const NAME = /^(?!.*\.\.)(?!\.)(?!.*\.$)[a-z1-5.]{1,12}$/;
 
+function isName(s: string): boolean {
+  return NAME.test(s);
+}
+
+function isAuth(a: Auth): boolean {
+  return isName(a.actor) && isName(a.permission);
+}
+
+export type BuildResult =
+  | { ok: false; reason: string }
+  | { ok: true; action: ChainAction; executed: false };
+
+/**
+ * propose — requires at least one requested approver and a host-packed trx.
+ * Proposal name must be an Antelope name (≤12, a-z1-5.).
+ */
 export function buildProposeAction(input: {
   proposer: string;
   proposalName: string;
@@ -22,18 +40,36 @@ export function buildProposeAction(input: {
   /** Host supplies packed/serialized transaction object from WharfKit */
   trx: Record<string, unknown>;
   permission?: string;
-}): ChainAction {
+}): BuildResult {
+  if (!isName(input.proposer)) return { ok: false, reason: "proposer must be an Antelope name" };
+  if (!isName(input.proposalName)) {
+    return { ok: false, reason: "proposal_name must be an Antelope name (a-z1-5., max 12)" };
+  }
+  if (!input.requested.length) {
+    return { ok: false, reason: "requested must contain at least one permission level" };
+  }
+  for (const r of input.requested) {
+    if (!isAuth(r)) return { ok: false, reason: "each requested level needs Antelope actor@permission" };
+  }
+  if (input.trx == null || typeof input.trx !== "object") {
+    return { ok: false, reason: "trx must be a host-packed object (WharfKit serialize)" };
+  }
+
   return {
-    account: MSIG,
-    name: "propose",
-    authorization: [
-      { actor: input.proposer, permission: input.permission ?? "active" },
-    ],
-    data: {
-      proposer: input.proposer,
-      proposal_name: input.proposalName,
-      requested: input.requested,
-      trx: input.trx,
+    ok: true,
+    executed: false,
+    action: {
+      account: MSIG,
+      name: "propose",
+      authorization: [
+        { actor: input.proposer, permission: input.permission ?? "active" },
+      ],
+      data: {
+        proposer: input.proposer,
+        proposal_name: input.proposalName,
+        requested: input.requested,
+        trx: input.trx,
+      },
     },
   };
 }
@@ -44,7 +80,13 @@ export function buildApproveAction(input: {
   level: Auth;
   /** Optional proposal hash when required by chain version */
   proposal_hash?: string;
-}): ChainAction {
+}): BuildResult {
+  if (!isName(input.proposer) || !isName(input.proposalName)) {
+    return { ok: false, reason: "proposer and proposal_name must be Antelope names" };
+  }
+  if (!isAuth(input.level)) {
+    return { ok: false, reason: "level must be Antelope actor@permission" };
+  }
   const data: Record<string, unknown> = {
     proposer: input.proposer,
     proposal_name: input.proposalName,
@@ -52,10 +94,14 @@ export function buildApproveAction(input: {
   };
   if (input.proposal_hash) data.proposal_hash = input.proposal_hash;
   return {
-    account: MSIG,
-    name: "approve",
-    authorization: [input.level],
-    data,
+    ok: true,
+    executed: false,
+    action: {
+      account: MSIG,
+      name: "approve",
+      authorization: [input.level],
+      data,
+    },
   };
 }
 
@@ -63,15 +109,25 @@ export function buildUnapproveAction(input: {
   proposer: string;
   proposalName: string;
   level: Auth;
-}): ChainAction {
+}): BuildResult {
+  if (!isName(input.proposer) || !isName(input.proposalName)) {
+    return { ok: false, reason: "proposer and proposal_name must be Antelope names" };
+  }
+  if (!isAuth(input.level)) {
+    return { ok: false, reason: "level must be Antelope actor@permission" };
+  }
   return {
-    account: MSIG,
-    name: "unapprove",
-    authorization: [input.level],
-    data: {
-      proposer: input.proposer,
-      proposal_name: input.proposalName,
-      level: input.level,
+    ok: true,
+    executed: false,
+    action: {
+      account: MSIG,
+      name: "unapprove",
+      authorization: [input.level],
+      data: {
+        proposer: input.proposer,
+        proposal_name: input.proposalName,
+        level: input.level,
+      },
     },
   };
 }
@@ -81,17 +137,24 @@ export function buildCancelAction(input: {
   proposalName: string;
   canceler: string;
   permission?: string;
-}): ChainAction {
+}): BuildResult {
+  if (!isName(input.proposer) || !isName(input.proposalName) || !isName(input.canceler)) {
+    return { ok: false, reason: "proposer, proposal_name, and canceler must be Antelope names" };
+  }
   return {
-    account: MSIG,
-    name: "cancel",
-    authorization: [
-      { actor: input.canceler, permission: input.permission ?? "active" },
-    ],
-    data: {
-      proposer: input.proposer,
-      proposal_name: input.proposalName,
-      canceler: input.canceler,
+    ok: true,
+    executed: false,
+    action: {
+      account: MSIG,
+      name: "cancel",
+      authorization: [
+        { actor: input.canceler, permission: input.permission ?? "active" },
+      ],
+      data: {
+        proposer: input.proposer,
+        proposal_name: input.proposalName,
+        canceler: input.canceler,
+      },
     },
   };
 }
@@ -101,17 +164,24 @@ export function buildExecAction(input: {
   proposalName: string;
   executer: string;
   permission?: string;
-}): ChainAction {
+}): BuildResult {
+  if (!isName(input.proposer) || !isName(input.proposalName) || !isName(input.executer)) {
+    return { ok: false, reason: "proposer, proposal_name, and executer must be Antelope names" };
+  }
   return {
-    account: MSIG,
-    name: "exec",
-    authorization: [
-      { actor: input.executer, permission: input.permission ?? "active" },
-    ],
-    data: {
-      proposer: input.proposer,
-      proposal_name: input.proposalName,
-      executer: input.executer,
+    ok: true,
+    executed: false,
+    action: {
+      account: MSIG,
+      name: "exec",
+      authorization: [
+        { actor: input.executer, permission: input.permission ?? "active" },
+      ],
+      data: {
+        proposer: input.proposer,
+        proposal_name: input.proposalName,
+        executer: input.executer,
+      },
     },
   };
 }
@@ -134,4 +204,9 @@ export function exampleInnerTransfer(input: {
       memo: input.memo ?? "",
     },
   };
+}
+
+/** Approvals do not extend the inner transaction expiration. */
+export function approvalsDoNotExtendExpiry(): true {
+  return true;
 }
