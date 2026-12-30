@@ -187,24 +187,45 @@ export function LiveExecutionPanel(props: LiveExecutionPanelProps) {
       );
       setStatus('Packed inner trx — broadcasting propose…');
     } else if (step === 'approve') {
-      action = buildApproveAction({
+      const built = buildApproveAction({
         proposer: props.proposer,
         proposalName: props.proposalName,
         level: { actor: actorString(session), permission: 'active' },
         proposal_hash: proposalHash,
       });
+      if (!built.ok) {
+        setStatus(built.reason);
+        setBusy(false);
+        setConfirmed(false);
+        return;
+      }
+      action = built.action;
     } else if (step === 'exec') {
-      action = buildExecAction({
+      const built = buildExecAction({
         proposer: props.proposer,
         proposalName: props.proposalName,
         executer: actorString(session),
       });
+      if (!built.ok) {
+        setStatus(built.reason);
+        setBusy(false);
+        setConfirmed(false);
+        return;
+      }
+      action = built.action;
     } else {
-      action = buildCancelAction({
+      const built = buildCancelAction({
         proposer: props.proposer,
         proposalName: props.proposalName,
         canceler: actorString(session),
       });
+      if (!built.ok) {
+        setStatus(built.reason);
+        setBusy(false);
+        setConfirmed(false);
+        return;
+      }
+      action = built.action;
     }
 
     const r = await transactSimpleAction(session, action);

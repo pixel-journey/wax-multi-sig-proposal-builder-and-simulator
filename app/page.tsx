@@ -229,13 +229,14 @@ export default function MultiSigProposalBuilder() {
       quantity: '1.00000000 WAX',
       memo: actionSummary,
     });
-    const propose = buildProposeAction({
+    const proposeBuilt = buildProposeAction({
       proposer,
       proposalName,
       requested,
       trx: { actions: [inner], note: 'Host must serialize trx via WharfKit' },
     });
-    const approve =
+    const propose = proposeBuilt.ok ? proposeBuilt.action : proposeBuilt;
+    const approveBuilt =
       approvals[0] &&
       buildApproveAction({
         proposer,
@@ -249,11 +250,17 @@ export default function MultiSigProposalBuilder() {
             ? hashCheck.normalized
             : undefined,
       });
-    const exec = buildExecAction({
+    const approve = approveBuilt
+      ? approveBuilt.ok
+        ? approveBuilt.action
+        : approveBuilt
+      : approveBuilt;
+    const execBuilt = buildExecAction({
       proposer,
       proposalName,
       executer: proposer,
     });
+    const exec = execBuilt.ok ? execBuilt.action : execBuilt;
     return { propose, approve, exec, inner, approveSequence: approveSeq };
   }, [approvals, proposer, proposalName, actionSummary, approveSeq, hashCheck]);
 
@@ -447,7 +454,13 @@ export default function MultiSigProposalBuilder() {
               <button type="button" onClick={() => copy(exportProposalJson(config, proposer), 'JSON copied')} className="px-3 py-2 rounded-xl bg-sky-900 text-sm">Copy JSON</button>
               <button type="button" onClick={() => copy(exportApproversCsv(config, proposer), 'CSV copied')} className="px-3 py-2 rounded-xl bg-teal-800 text-sm">Copy CSV</button>
               <button type="button" onClick={() => copy(JSON.stringify(actionSketches, null, 2), 'msig actions copied')} className="px-3 py-2 rounded-xl bg-indigo-900 text-sm">Copy msig actions</button>
-              <button type="button" onClick={() => copy(JSON.stringify(buildSinglePropose({ proposer, proposalName, approvals, actionSummary }), null, 2), 'propose action copied')} className="px-3 py-2 rounded-xl bg-stone-800 text-sm">Copy propose</button>
+              <button type="button" onClick={() => {
+                try {
+                  copy(JSON.stringify(buildSinglePropose({ proposer, proposalName, approvals, actionSummary }), null, 2), 'propose action copied');
+                } catch (e) {
+                  setStatus(e instanceof Error ? e.message : 'propose refused');
+                }
+              }} className="px-3 py-2 rounded-xl bg-stone-800 text-sm">Copy propose</button>
               <button type="button" onClick={() => {
                 const a = approvals[0];
                 if (!a) { setStatus('Add an approver first'); return; }

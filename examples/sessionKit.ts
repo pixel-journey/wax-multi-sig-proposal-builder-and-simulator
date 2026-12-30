@@ -61,7 +61,7 @@ export async function createWaxSessionKit(appName = "pxj-msig-builder"): Promise
       appName,
       chains: [WAX_MAINNET],
       ui: new WebRenderer(),
-      walletPlugins,
+      walletPlugins: walletPlugins as never[],
     }) as unknown as SessionKitLike;
     return { ok: true, kit, wallets };
   } catch (e) {

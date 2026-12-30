@@ -7,6 +7,7 @@ import {
 import type { ProposalConfig } from "./types";
 
 const base: ProposalConfig = {
+  proposalName: "pay1",
   threshold: 2,
   approvals: [
     { account: "a", weight: 1, hasApproved: false },
@@ -29,6 +30,7 @@ describe("multi-sig engines", () => {
 
   it("flags impossible threshold", () => {
     const risks = analyzeProposalRisks({
+      proposalName: "pay1",
       threshold: 10,
       approvals: [{ account: "a", weight: 1, hasApproved: false }],
     });

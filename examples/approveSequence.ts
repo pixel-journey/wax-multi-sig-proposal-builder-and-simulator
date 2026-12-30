@@ -1,5 +1,9 @@
 import type { Approval } from "./types";
-import { buildApproveAction, type ChainAction } from "./msigActions";
+import {
+  buildApproveAction,
+  requireAction,
+  type ChainAction,
+} from "./msigActions";
 
 /**
  * Ordered approve actions for accounts that have hasApproved=true in simulation,
@@ -16,15 +20,17 @@ export function buildApproveSequence(input: {
     ? input.approvals
     : input.approvals.filter((a) => a.hasApproved);
   return list.map((a) =>
-    buildApproveAction({
-      proposer: input.proposer,
-      proposalName: input.proposalName,
-      level: {
-        actor: a.account,
-        permission: a.permission ?? "active",
-      },
-      proposal_hash: input.proposalHash,
-    })
+    requireAction(
+      buildApproveAction({
+        proposer: input.proposer,
+        proposalName: input.proposalName,
+        level: {
+          actor: a.account,
+          permission: a.permission ?? "active",
+        },
+        proposal_hash: input.proposalHash,
+      })
+    )
   );
 }
 

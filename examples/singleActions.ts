@@ -5,6 +5,7 @@ import {
   buildProposeAction,
   buildUnapproveAction,
   exampleInnerTransfer,
+  requireAction,
   type ChainAction,
 } from "./msigActions";
 import type { Approval } from "./types";
@@ -25,12 +26,14 @@ export function buildSinglePropose(input: {
     quantity: "1.00000000 WAX",
     memo: input.actionSummary ?? "",
   });
-  return buildProposeAction({
-    proposer: input.proposer,
-    proposalName: input.proposalName,
-    requested,
-    trx: { actions: [inner], note: "Host must serialize trx via WharfKit" },
-  });
+  return requireAction(
+    buildProposeAction({
+      proposer: input.proposer,
+      proposalName: input.proposalName,
+      requested,
+      trx: { actions: [inner], note: "Host must serialize trx via WharfKit" },
+    })
+  );
 }
 
 export function buildSingleApprove(input: {
@@ -40,15 +43,17 @@ export function buildSingleApprove(input: {
   permission?: string;
   proposalHash?: string;
 }): ChainAction {
-  return buildApproveAction({
-    proposer: input.proposer,
-    proposalName: input.proposalName,
-    level: {
-      actor: input.account,
-      permission: input.permission ?? "active",
-    },
-    proposal_hash: input.proposalHash,
-  });
+  return requireAction(
+    buildApproveAction({
+      proposer: input.proposer,
+      proposalName: input.proposalName,
+      level: {
+        actor: input.account,
+        permission: input.permission ?? "active",
+      },
+      proposal_hash: input.proposalHash,
+    })
+  );
 }
 
 export function buildSingleUnapprove(input: {
@@ -57,14 +62,16 @@ export function buildSingleUnapprove(input: {
   account: string;
   permission?: string;
 }): ChainAction {
-  return buildUnapproveAction({
-    proposer: input.proposer,
-    proposalName: input.proposalName,
-    level: {
-      actor: input.account,
-      permission: input.permission ?? "active",
-    },
-  });
+  return requireAction(
+    buildUnapproveAction({
+      proposer: input.proposer,
+      proposalName: input.proposalName,
+      level: {
+        actor: input.account,
+        permission: input.permission ?? "active",
+      },
+    })
+  );
 }
 
 export function buildSingleExec(input: {
@@ -72,11 +79,13 @@ export function buildSingleExec(input: {
   proposalName: string;
   executer?: string;
 }): ChainAction {
-  return buildExecAction({
-    proposer: input.proposer,
-    proposalName: input.proposalName,
-    executer: input.executer ?? input.proposer,
-  });
+  return requireAction(
+    buildExecAction({
+      proposer: input.proposer,
+      proposalName: input.proposalName,
+      executer: input.executer ?? input.proposer,
+    })
+  );
 }
 
 export function buildSingleCancel(input: {
@@ -84,9 +93,11 @@ export function buildSingleCancel(input: {
   proposalName: string;
   canceler?: string;
 }): ChainAction {
-  return buildCancelAction({
-    proposer: input.proposer,
-    proposalName: input.proposalName,
-    canceler: input.canceler ?? input.proposer,
-  });
+  return requireAction(
+    buildCancelAction({
+      proposer: input.proposer,
+      proposalName: input.proposalName,
+      canceler: input.canceler ?? input.proposer,
+    })
+  );
 }
