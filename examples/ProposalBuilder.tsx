@@ -55,7 +55,7 @@ export function ProposalBuilder({ onCreateProposal, className = '' }: ProposalBu
         >
           Create Proposal
         </button>
-      </div>
+      </form>
     </div>
   );
 }

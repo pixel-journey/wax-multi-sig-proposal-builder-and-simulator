@@ -9,6 +9,7 @@
 import {
   buildProposeAction,
   exampleInnerTransfer,
+  requireAction,
   type Auth,
   type ChainAction,
 } from "./msigActions";
@@ -42,16 +43,18 @@ export function buildProposeEnvelope(input: {
   note: string;
 } {
   const innerActions = [buildInnerTransferPlain(input.inner)];
-  const outer = buildProposeAction({
-    proposer: input.proposer,
-    proposalName: input.proposalName,
-    requested: input.requested,
-    permission: input.permission,
-    trx: {
-      actions: innerActions,
-      note: "Replace with WharfKit-serialized Transaction before broadcast",
-    },
-  });
+  const outer = requireAction(
+    buildProposeAction({
+      proposer: input.proposer,
+      proposalName: input.proposalName,
+      requested: input.requested,
+      permission: input.permission,
+      trx: {
+        actions: innerActions,
+        note: "Replace with WharfKit-serialized Transaction before broadcast",
+      },
+    })
+  );
   return {
     outer,
     innerActions,

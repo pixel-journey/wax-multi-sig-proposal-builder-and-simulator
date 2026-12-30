@@ -114,17 +114,20 @@ export async function packProposeActions(input: {
         : undefined;
     const proposalHash = proposalHashFromId(transactionId);
 
-    const proposeAction = buildProposeAction({
+    const built = buildProposeAction({
       proposer: input.proposer,
       proposalName: input.proposalName,
       requested: input.requested,
       permission: input.permission,
       trx: trxObject,
     });
+    if (!built.ok) {
+      return { ok: false, reason: built.reason };
+    }
 
     return {
       ok: true,
-      proposeAction,
+      proposeAction: built.action,
       trxObject,
       transactionId,
       proposalHash,

@@ -3,6 +3,7 @@ import {
   buildCancelAction,
   buildExecAction,
   buildUnapproveAction,
+  requireAction,
   type ChainAction,
 } from "./msigActions";
 import type { Approval } from "./types";
@@ -26,38 +27,46 @@ export function buildLifecycleSketch(input: {
     ? input.approvals
     : input.approvals.filter((a) => a.hasApproved);
   const approve = list.map((a) =>
-    buildApproveAction({
-      proposer: input.proposer,
-      proposalName: input.proposalName,
-      level: {
-        actor: a.account,
-        permission: a.permission ?? "active",
-      },
-    })
+    requireAction(
+      buildApproveAction({
+        proposer: input.proposer,
+        proposalName: input.proposalName,
+        level: {
+          actor: a.account,
+          permission: a.permission ?? "active",
+        },
+      })
+    )
   );
   const unapprove = input.includeUnapprove
     ? list.map((a) =>
-        buildUnapproveAction({
-          proposer: input.proposer,
-          proposalName: input.proposalName,
-          level: {
-            actor: a.account,
-            permission: a.permission ?? "active",
-          },
-        })
+        requireAction(
+          buildUnapproveAction({
+            proposer: input.proposer,
+            proposalName: input.proposalName,
+            level: {
+              actor: a.account,
+              permission: a.permission ?? "active",
+            },
+          })
+        )
       )
     : undefined;
-  const exec = buildExecAction({
-    proposer: input.proposer,
-    proposalName: input.proposalName,
-    executer: input.executer ?? input.proposer,
-  });
+  const exec = requireAction(
+    buildExecAction({
+      proposer: input.proposer,
+      proposalName: input.proposalName,
+      executer: input.executer ?? input.proposer,
+    })
+  );
   const cancel = input.includeCancel
-    ? buildCancelAction({
-        proposer: input.proposer,
-        proposalName: input.proposalName,
-        canceler: input.canceler ?? input.proposer,
-      })
+    ? requireAction(
+        buildCancelAction({
+          proposer: input.proposer,
+          proposalName: input.proposalName,
+          canceler: input.canceler ?? input.proposer,
+        })
+      )
     : undefined;
   return { approve, unapprove, exec, cancel };
 }

@@ -29,6 +29,14 @@ export type BuildResult =
   | { ok: false; reason: string }
   | { ok: true; action: ChainAction; executed: false };
 
+/** Return the unsigned action, or throw the validation refusal. */
+export function requireAction(built: BuildResult): ChainAction {
+  if (!built.ok) {
+    throw new Error(built.reason);
+  }
+  return built.action;
+}
+
 /**
  * propose — requires at least one requested approver and a host-packed trx.
  * Proposal name must be an Antelope name (≤12, a-z1-5.).
