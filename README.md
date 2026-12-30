@@ -1,13 +1,13 @@
 # A named eosio.msig proposal — not an account threshold
 
 > **Trust:** `educational-reference`  
-> **Course:** [examples/EDUCATION.md](examples/EDUCATION.md) · **Submit:** [docs/MSIG-SUBMIT.md](docs/MSIG-SUBMIT.md)
+> **Course:** [examples/EDUCATION.md](examples/EDUCATION.md) · **Submit:** [docs/MSIG-SUBMIT.md](docs/MSIG-SUBMIT.md) · **Lifecycle:** [docs/MSIG-LIFECYCLE.md](docs/MSIG-LIFECYCLE.md)
 
 **One-sentence goal:** Tell a permission weight apart from an `eosio.msig` proposal, and lock the arithmetic: one of three approvals at threshold 2 is 50% and still needs 1 more weight. Majority of three equal weights is 2. Supermajority of those same three is also 2.
 
 **Code under test:** `npm test`. Action bodies are shapes. The tests do not broadcast.
 
-Validated builders in `examples/msigActions.ts`: **propose** (refuses empty `requested` and non-Antelope proposal names), **approve** / **unapprove**, **cancel**, **exec**. `executed` is always false until a host wallet submits. Inner transaction **expiration** is independent of approval count — [PROPOSAL-EXPIRY.md](PROPOSAL-EXPIRY.md).
+Validated builders in `examples/msigActions.ts`: **propose** (refuses empty `requested` and non-Antelope proposal names), **approve** / **unapprove**, **cancel**, **exec**. Lifecycle planner in `examples/msigLifecycle.ts`: wait / exec / cancel from weight + inner expiry. `executed` is always false until a host wallet submits. Inner transaction **expiration** is independent of approval count — [PROPOSAL-EXPIRY.md](PROPOSAL-EXPIRY.md).
 
 The WAX mainnet chain id in this repo matches `get_info` on `wax.greymass.com` as of 2026-11-20:
 
