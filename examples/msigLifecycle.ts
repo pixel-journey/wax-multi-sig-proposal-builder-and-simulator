@@ -11,11 +11,10 @@ import {
   type Auth,
   type ChainAction,
 } from "./msigActions";
-import { canCancel, canExec, type ProposalClock } from "./proposalExpiry";
-import { computeThresholdSnapshot, type ProposalConfig } from "./engines";
-import type { ProposalConfig as ConfigFromTypes } from "./types";
+import { canExec, type ProposalClock } from "./proposalExpiry";
+import { computeThresholdSnapshot } from "./engines";
+import type { ProposalConfig } from "./types";
 
-// engines exports computeThresholdSnapshot with ProposalConfig from types
 export type LifecycleStep =
   | { step: "propose"; action: ChainAction; executed: false }
   | { step: "approve"; action: ChainAction; executed: false }
@@ -62,7 +61,7 @@ export function planAfterApprovals(input: {
   proposalName: string;
   executer: string;
   canceler: string;
-  config: ConfigFromTypes;
+  config: ProposalConfig;
   clock: ProposalClock;
   permission?: string;
 }): { ok: true; next: LifecycleStep } {
@@ -88,11 +87,31 @@ export function planAfterApprovals(input: {
     };
   }
 
-  if (canCancel(input.clock).ok && !snap.thresholdMet === false && canExec(input.clock, true).ok === false) {
-    // expired with or without weight → prefer cancel path when expired
-  }
-
   if (!snap.thresholdMet) {
+    // still gathering weight — only cancel if already expired
+    if (input.clock.nowSec >= input.clock.innerExpireAtSec) {
+      const cancel = buildCancelAction({
+        proposer: input.proposer,
+        proposalName: input.proposalName,
+        canceler: input.canceler,
+        permission: input.permission,
+      });
+      if (!cancel.ok) {
+        return {
+          ok: true,
+          next: { step: "blocked", reason: cancel.reason, executed: false },
+        };
+      }
+      return {
+        ok: true,
+        next: {
+          step: "cancel",
+          action: cancel.action,
+          reason: "inner transaction expired before threshold was met",
+          executed: false,
+        },
+      };
+    }
     return {
       ok: true,
       next: {
@@ -103,7 +122,7 @@ export function planAfterApprovals(input: {
     };
   }
 
-  // weight met but expired (or other canExec failure)
+  // weight met but cannot exec (typically expired)
   const cancel = buildCancelAction({
     proposer: input.proposer,
     proposalName: input.proposalName,
