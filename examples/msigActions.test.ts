@@ -4,8 +4,10 @@ import {
   buildApproveAction,
   buildCancelAction,
   buildExecAction,
+  buildInvalidateAction,
   buildProposeAction,
   exampleInnerTransfer,
+  invalidateIsNotCancel,
 } from "./msigActions";
 
 describe("msigActions", () => {
@@ -53,7 +55,7 @@ describe("msigActions", () => {
     ).toBe(false);
   });
 
-  it("builds approve, cancel, and exec", () => {
+  it("builds approve, cancel, exec, and invalidate", () => {
     const ap = buildApproveAction({
       proposer: "alice.wam",
       proposalName: "pay1",
@@ -78,6 +80,15 @@ describe("msigActions", () => {
     expect(ex.ok).toBe(true);
     if (ex.ok) expect(ex.action.name).toBe("exec");
 
+    const inv = buildInvalidateAction({ account: "bob.wam" });
+    expect(inv.ok).toBe(true);
+    if (inv.ok) {
+      expect(inv.action.name).toBe("invalidate");
+      expect(inv.action.data.account).toBe("bob.wam");
+      expect(inv.executed).toBe(false);
+    }
+
     expect(approvalsDoNotExtendExpiry()).toBe(true);
+    expect(invalidateIsNotCancel()).toBe(true);
   });
 });
