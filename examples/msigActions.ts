@@ -186,6 +186,34 @@ export function buildExecAction(input: {
   };
 }
 
+/**
+ * invalidate — marks the account so its prior approvals no longer count
+ * until a new approval is given. Distinct from cancel (which removes the proposal).
+ * Host must confirm the live eosio.msig ABI on the target chain.
+ */
+export function buildInvalidateAction(input: {
+  account: string;
+  permission?: string;
+}): BuildResult {
+  if (!isName(input.account)) {
+    return { ok: false, reason: "account must be an Antelope name" };
+  }
+  return {
+    ok: true,
+    executed: false,
+    action: {
+      account: MSIG,
+      name: "invalidate",
+      authorization: [
+        { actor: input.account, permission: input.permission ?? "active" },
+      ],
+      data: {
+        account: input.account,
+      },
+    },
+  };
+}
+
 /** Example inner transfer the host would pack into propose.trx */
 export function exampleInnerTransfer(input: {
   from: string;
@@ -208,5 +236,10 @@ export function exampleInnerTransfer(input: {
 
 /** Approvals do not extend the inner transaction expiration. */
 export function approvalsDoNotExtendExpiry(): true {
+  return true;
+}
+
+/** invalidate clears prior approval weight; it does not delete the proposal row. */
+export function invalidateIsNotCancel(): true {
   return true;
 }
